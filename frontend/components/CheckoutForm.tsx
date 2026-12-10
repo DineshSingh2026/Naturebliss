@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { deliveryFor, STATES } from "@/lib/pricing";
 import { inr } from "@/lib/site";
 import { EmptyCart, Totals, useLiveCart } from "./CartView";
 
@@ -36,6 +37,10 @@ export default function CheckoutForm() {
   const [placed, setPlaced] = useState(false);
   const busy = useRef(false);
   const router = useRouter();
+  const [state, setState] = useState("");
+  const [code, setCode] = useState("");
+  const [coupon, setCoupon] = useState<{ code: string; discount: number; subtotal: number } | null>(null);
+  const [couponError, setCouponError] = useState("");
 
   if (placed) return <p className="animate-pulse py-20 text-center text-sm" role="status">Order saved. Opening WhatsApp…</p>;
   if (loading) return <p className="animate-pulse py-20 text-center text-sm text-ink/70" role="status">Loading checkout…</p>;
@@ -49,12 +54,12 @@ export default function CheckoutForm() {
     setSending(true);
     setProblem(null);
     const customer = Object.fromEntries(new FormData(e.currentTarget));
-    const key = idempotencyKey(JSON.stringify([customer, items]));
+    const key = idempotencyKey(JSON.stringify([customer, items, applied?.code]));
     try {
       const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idempotencyKey: key, customer, items, expectedSubtotal: subtotal }),
+        body: JSON.stringify({ idempotencyKey: key, customer, items, expectedSubtotal: subtotal, couponCode: applied?.code }),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -74,6 +79,22 @@ export default function CheckoutForm() {
     setSending(false);
   }
 
+  async function applyCoupon() {
+    setCouponError("");
+    if (!code.trim()) return;
+    try {
+      const res = await fetch("/api/coupons/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, subtotal }) });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error);
+      setCoupon({ ...body, subtotal });
+    } catch (e) {
+      setCoupon(null);
+      setCouponError((e as Error).message || "Could not check that coupon.");
+    }
+  }
+  // A coupon checked against a different cart total must be applied again.
+  const applied = coupon && coupon.subtotal === subtotal ? coupon : null;
+
   const err = (f: string) => (problem?.field === f ? problem.message : undefined);
   return (
     <form onSubmit={submit} className="animate-fade grid gap-8 lg:grid-cols-[1.7fr_1fr] lg:gap-12">
@@ -86,7 +107,14 @@ export default function CheckoutForm() {
           <Field label="House / building details" name="house" autoComplete="address-line1" error={err("house")} wide />
           <Field label="Street / area" name="street" autoComplete="address-line2" error={err("street")} wide />
           <Field label="City" name="city" autoComplete="address-level2" error={err("city")} />
-          <Field label="State" name="state" autoComplete="address-level1" error={err("state")} />
+          <label className="block text-sm">
+            <span className="mb-1.5 block">State</span>
+            <select name="state" required value={state} onChange={(e) => setState(e.target.value)} autoComplete="address-level1" className="field">
+              <option value="" disabled>Select your state</option>
+              {STATES.map((s) => <option key={s}>{s}</option>)}
+            </select>
+            {err("state") && <span className="mt-1 block text-xs text-red-700">{err("state")}</span>}
+          </label>
           <Field label="PIN code" name="pincode" inputMode="numeric" maxLength={6} autoComplete="postal-code" error={err("pincode")} />
           <label className="block text-sm sm:col-span-2">
             <span className="mb-1.5 block">Delivery instructions <span className="text-ink/60">(optional)</span></span>
@@ -112,7 +140,14 @@ export default function CheckoutForm() {
         <ul className="mb-4 space-y-2 border-b border-line pb-4 text-sm">
           {rows.map((r) => <li key={r.variantId} className="flex justify-between gap-3"><span className="min-w-0">{r.line?.name ?? "Unavailable item"} × {r.quantity}</span><span>{r.line?.available ? inr(r.line.price * r.quantity) : "—"}</span></li>)}
         </ul>
-        <Totals subtotal={subtotal} delivery={data?.deliveryCharge ?? null} />
+        <div className="mb-4 flex gap-2">
+          <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyCoupon(); } }}
+            placeholder="Coupon code" aria-label="Coupon code" maxLength={30} className="field min-w-0" />
+          <button type="button" className="btn btn-outline !px-4" onClick={applyCoupon}>Apply</button>
+        </div>
+        {applied && <p role="status" className="mb-3 text-xs text-moss">{applied.code} applied. <button type="button" className="underline" onClick={() => { setCoupon(null); setCode(""); }}>Remove</button></p>}
+        {couponError && <p role="alert" className="mb-3 text-xs text-red-700">{couponError}</p>}
+        <Totals subtotal={subtotal} delivery={deliveryFor(data, subtotal, state)} discount={applied?.discount} />
         {problem && <p role="alert" className="mt-4 border border-red-300 bg-red-50 p-3 text-sm text-red-800">{problem.message}</p>}
         <button className="btn mt-5 w-full" disabled={sending || blocked}>{sending ? "Saving order…" : "Place order on WhatsApp"}</button>
         <p className="mt-3 text-xs text-ink/70">{blocked ? "Remove unavailable items from your cart first." : "Your order is submitted for confirmation. It is confirmed only after we reply."}</p>

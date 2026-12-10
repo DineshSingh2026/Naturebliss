@@ -20,6 +20,7 @@ export function orderMessage(o: FullOrder) {
       return `${i.productName}${extra ? ` (${extra})` : ""} | ${i.quantity} | ${inr(i.unitPrice)} | ${inr(i.lineTotal)}`;
     }), "",
     `Subtotal: ${inr(o.subtotal)}`,
+    ...(o.couponCode ? [`Discount (${o.couponCode}): -${inr(o.discount)}`] : []),
     `Delivery Charges: ${o.deliveryCharge === null ? "To Be Confirmed" : inr(o.deliveryCharge)}`,
     `Grand Total: ${o.total === null ? "To Be Confirmed" : inr(o.total)}`, "",
     "Payment Preference:",

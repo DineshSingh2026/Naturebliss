@@ -4,6 +4,8 @@ import { db } from "../db";
 import { HttpError } from "../middleware/error";
 import type { OrderInput } from "../validators/order.validator";
 import { getSettings, visible } from "./catalog.service";
+import { sendOrderAlert } from "./notify.service";
+import { couponDiscount, deliveryFor } from "./pricing";
 
 const ref = (o: { orderNumber: string; accessToken: string }) => ({ orderNumber: o.orderNumber, key: o.accessToken });
 
@@ -13,7 +15,7 @@ function orderNumber() {
   return `NB-${d}-${Array.from({ length: 5 }, () => chars[randomInt(chars.length)]).join("")}`;
 }
 
-export async function placeOrder({ idempotencyKey, customer: c, items, expectedSubtotal }: OrderInput) {
+export async function placeOrder({ idempotencyKey, customer: c, items, expectedSubtotal, couponCode }: OrderInput) {
   const existing = await db.order.findUnique({ where: { idempotencyKey } });
   if (existing) return ref(existing);
 
@@ -24,7 +26,7 @@ export async function placeOrder({ idempotencyKey, customer: c, items, expectedS
   for (const i of items) wanted.set(i.variantId, (wanted.get(i.variantId) ?? 0) + i.quantity);
 
   try {
-    return ref(await db.$transaction(async (tx) => {
+    const created = await db.$transaction(async (tx) => {
       const variants = await tx.productVariant.findMany({
         where: { id: { in: [...wanted.keys()] }, active: true, product: visible },
         include: { product: true, inventory: true },
@@ -45,7 +47,18 @@ export async function placeOrder({ idempotencyKey, customer: c, items, expectedS
 
       const subtotal = lines.reduce((s, l) => s.add(l.lineTotal), new Prisma.Decimal(0));
       if (!subtotal.equals(expectedSubtotal)) throw new HttpError(409, "Prices have changed. Please review your cart and submit again.");
-      const delivery = settings.deliveryCharge;
+      let discount = new Prisma.Decimal(0);
+      if (couponCode) {
+        const coupon = await tx.coupon.findUnique({ where: { code: couponCode } });
+        discount = new Prisma.Decimal(couponDiscount(coupon, Number(subtotal)));
+        // Conditional update so the last remaining use cannot be taken twice.
+        const used = await tx.coupon.updateMany({
+          where: { id: coupon!.id, ...(coupon!.maxUses !== null && { uses: { lt: coupon!.maxUses } }) },
+          data: { uses: { increment: 1 } },
+        });
+        if (!used.count) throw new HttpError(409, "This coupon has been fully used.");
+      }
+      const delivery = deliveryFor(settings, Number(subtotal), c.state);
 
       // An unverified form never overwrites an existing customer record; the order keeps its own details.
       const customer = await tx.customer.upsert({
@@ -60,11 +73,15 @@ export async function placeOrder({ idempotencyKey, customer: c, items, expectedS
           customerId: customer.id, addressId: address.id,
           customerName: c.name, customerPhone: c.phone, customerEmail: c.email || null, notes: c.notes || null,
           paymentPreference: c.payment, paymentStatus: c.payment === "COD" ? "COD_PENDING" : "NOT_PAID",
-          subtotal, deliveryCharge: delivery, total: delivery === null ? null : subtotal.add(delivery),
+          subtotal, discount, couponCode: couponCode || null,
+          deliveryCharge: delivery, total: delivery === null ? null : subtotal.sub(discount).add(delivery),
           items: { create: lines },
         },
+        include: { items: true, address: true },
       });
-    }));
+    });
+    void sendOrderAlert(created, settings.email);
+    return ref(created);
   } catch (e) {
     // Two identical submissions racing each other: return the one that won.
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {

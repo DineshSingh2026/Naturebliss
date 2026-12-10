@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductGrid } from "@/components/ProductCard";
 import ProductDetail from "@/components/ProductDetail";
+import Reviews from "@/components/Reviews";
 import { getProduct, getProducts } from "@/lib/api";
 import { SITE } from "@/lib/site";
 
@@ -44,6 +45,7 @@ export default async function ProductPage({ params }: Props) {
         </ol>
       </nav>
       <ProductDetail key={p.id} p={p} whatsapp={SITE.whatsapp} />
+      <Reviews key={p.slug} slug={p.slug} />
       {related.length > 0 && (
         <section className="wrap pb-20 pt-6 lg:pt-10">
           <div data-reveal className="mb-8"><p className="eyebrow flex items-center gap-3"><span className="h-px w-6 bg-gold" aria-hidden />From {p.category.name}</p><h2 className="mt-3 text-3xl sm:text-4xl">You may also like</h2></div>

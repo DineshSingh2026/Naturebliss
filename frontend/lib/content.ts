@@ -12,7 +12,7 @@ export const TESTIMONIALS = [
 export const POLICIES: Record<string, { title: string; body: string[] }> = {
   shipping: { title: "Shipping & Delivery", body: [
     "Naturebliss delivers across India and packs every order securely.",
-    "Delivery charges and expected delivery time depend on your location and are confirmed with you on WhatsApp before your order is accepted.",
+    "Delivery charges depend on your location and order value. Checkout shows the charge where it is set; otherwise it, and the expected delivery time, are confirmed with you on WhatsApp before your order is accepted.",
   ] },
   payment: { title: "Payment", body: [
     "This website does not collect online payments, card details or UPI credentials.",
@@ -24,7 +24,7 @@ export const POLICIES: Record<string, { title: string; body: string[] }> = {
   ] },
   privacy: { title: "Privacy", body: [
     "We collect your name, phone number, delivery address and optional email only to process and deliver your order and to contact you about it.",
-    "Your cart is stored in your own browser. We do not sell your information. To have your details corrected or deleted, email thenaturebliss.nikita@gmail.com.",
+    "Your cart is stored in your own browser. We keep anonymous daily counts of page visits, without cookies or personal details. Reviews you submit are shown with the name you enter, after approval. We do not sell your information. To have your details corrected or deleted, email thenaturebliss.nikita@gmail.com.",
   ] },
   terms: { title: "Terms of Use", body: [
     "Submitting the checkout form places an order request. An order is confirmed only after Naturebliss confirms it with you.",

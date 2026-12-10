@@ -2,7 +2,8 @@ import { Router } from "express";
 import { cart, categories, product, products, settings } from "../controllers/catalog.controller";
 import { createOrder, getOrder } from "../controllers/order.controller";
 import { media } from "../controllers/media.controller";
-import { orderLimit } from "../middleware/rateLimit";
+import * as extra from "../controllers/extras.controller";
+import { limit, orderLimit } from "../middleware/rateLimit";
 import { admin } from "./admin";
 
 export const router = Router();
@@ -15,4 +16,8 @@ router.get("/products/:slug", product);
 router.get("/settings", settings);
 router.get("/cart", cart);
 router.post("/orders", orderLimit, createOrder);
+router.post("/coupons/check", limit(30, 10), extra.checkCoupon);
+router.get("/products/:slug/reviews", extra.listReviews);
+router.post("/products/:slug/reviews", limit(5, 60), extra.createReview);
+router.post("/track", limit(120, 1), extra.track);
 router.get("/orders/:orderNumber", getOrder);

@@ -14,6 +14,6 @@ export const product = async (req: Request, res: Response) => {
 
 export const cart = async (req: Request, res: Response) => {
   const lines = await catalog.priceCart(String(req.query.ids ?? "").split(",").slice(0, 60));
-  const { deliveryCharge, codEnabled } = await catalog.getSettings();
-  res.json({ lines, deliveryCharge, codEnabled });
+  const { deliveryCharge, freeDeliveryAbove, deliveryByState, codEnabled } = await catalog.getSettings();
+  res.json({ lines, deliveryCharge, freeDeliveryAbove, deliveryByState, codEnabled });
 };

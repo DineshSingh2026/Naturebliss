@@ -23,5 +23,6 @@ export const orderSchema = z.object({
   items: z.array(z.object({ variantId: z.string().min(1).max(40), quantity: z.number().int().min(1).max(20) }))
     .min(1, "Your cart is empty").max(50),
   expectedSubtotal: z.number().nonnegative(),
+  couponCode: z.string().trim().toUpperCase().max(30).optional(),
 });
 export type OrderInput = z.infer<typeof orderSchema>;

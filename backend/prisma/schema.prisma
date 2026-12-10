@@ -93,6 +93,7 @@ model Product {
   category    Category         @relation(fields: [categoryId], references: [id])
   images      ProductImage[]
   variants    ProductVariant[]
+  reviews     Review[]
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
 
@@ -178,6 +179,10 @@ model Order {
   paymentPreference PaymentPreference
   paymentStatus     PaymentStatus     @default(NOT_PAID)
   stockDeducted     Boolean           @default(false)
+  discount          Decimal           @default(0) @db.Decimal(10, 2)
+  couponCode        String?
+  courier           String?
+  trackingNumber    String?
   subtotal          Decimal           @db.Decimal(10, 2)
   deliveryCharge    Decimal?          @db.Decimal(10, 2)
   total             Decimal?          @db.Decimal(10, 2)
@@ -221,4 +226,51 @@ model AuditLog {
   createdAt DateTime   @default(now())
 
   @@index([createdAt])
+}
+
+enum DiscountType {
+  PERCENT
+  FLAT
+}
+
+model Coupon {
+  id          String       @id @default(cuid())
+  code        String       @unique
+  type        DiscountType
+  value       Decimal      @db.Decimal(10, 2)
+  minSubtotal Decimal      @default(0) @db.Decimal(10, 2)
+  maxUses     Int?
+  uses        Int          @default(0)
+  expiresAt   DateTime?
+  active      Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Review {
+  id        String       @id @default(cuid())
+  productId String
+  product   Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  name      String
+  rating    Int
+  text      String
+  status    ReviewStatus @default(PENDING)
+  createdAt DateTime     @default(now())
+
+  @@index([productId, status])
+}
+
+// Anonymous daily counters: no cookies, addresses or personal data.
+model Stat {
+  day   String
+  kind  String
+  key   String
+  count Int    @default(0)
+
+  @@id([day, kind, key])
 }

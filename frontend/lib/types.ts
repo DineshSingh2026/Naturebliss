@@ -11,14 +11,19 @@ export type Product = {
 export type Settings = {
   announcement: string; promoText: string; heroHeading: string; heroSubtitle: string; heroImage: string;
   brandIntro: string; email: string; instagram: string; location: string; codEnabled: boolean; deliveryCharge: number | null;
+  freeDeliveryAbove: number | null; deliveryByState: Record<string, number>;
 };
 export type CartLine = {
   variantId: string; slug: string; name: string; variant: string | null; size: string | null;
   price: number; available: boolean; image: string | null;
 };
-export type CartData = { lines: CartLine[]; deliveryCharge: number | null; codEnabled: boolean };
+export type CartData = {
+  lines: CartLine[]; codEnabled: boolean;
+  deliveryCharge: number | null; freeDeliveryAbove: number | null; deliveryByState: Record<string, number>;
+};
 export type OrderView = {
   orderNumber: string; status: string; payment: "DIRECT" | "COD";
+  discount: number; couponCode: string | null; courier: string | null; trackingNumber: string | null;
   subtotal: number; deliveryCharge: number | null; total: number | null;
   items: { name: string; size: string | null; quantity: number; lineTotal: number }[];
   message: string; whatsappUrl: string;

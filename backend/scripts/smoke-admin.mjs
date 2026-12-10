@@ -18,7 +18,7 @@ const call = (path, { method = "GET", body, cookie, header = true, type = "appli
   });
 const login = async (email, password) => (await call("/login", { method: "POST", body: { email, password } }));
 const stamp = Date.now();
-const made = { users: [], products: [], media: [], orders: [] };
+const made = { users: [], products: [], media: [], orders: [], coupons: [] };
 let owner, staff;
 
 try {
@@ -96,6 +96,53 @@ try {
     assert.equal(await qty(), 3);
     assert.equal((await (await call(`/orders?q=${placed.orderNumber}&status=CANCELLED`, { cookie: owner })).json()).count, 1);
   });
+  await check("coupon, delivery rules, tracking and export", async () => {
+    const old = await (await call("/settings", { cookie: owner })).json();
+    const code = `SMOKE${stamp % 1e9}`;
+    const coupon = { code, type: "PERCENT", value: 10, minSubtotal: 100, maxUses: 1, expiresAt: null, active: true };
+    assert.equal((await call("/coupons", { method: "POST", cookie: staff, body: coupon })).status, 403);
+    const saved = await call("/coupons", { method: "POST", cookie: owner, body: coupon });
+    assert.equal(saved.status, 201, await saved.clone().text());
+    made.coupons.push((await saved.json()).id);
+    try {
+      assert.equal((await call("/settings", { method: "PUT", cookie: owner, body: { deliveryCharge: "80", deliveryByState: "Telangana=40", freeDeliveryAbove: "1000" } })).status, 200);
+      const customer = { name: "=Admin Smoke", phone: "9000000002", email: "", house: "1", street: "Test Street", city: "Hyderabad", state: "Telangana", pincode: "500002", notes: "", payment: "COD" };
+      const order = (extra) => fetch(`${WEB}/api/orders`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idempotencyKey: randomUUID(), customer, items: [{ variantId, quantity: 1 }], expectedSubtotal: 120, ...extra }) });
+      const placed = await (await order({ couponCode: code.toLowerCase() })).json();
+      const o = await db.order.findUnique({ where: { orderNumber: placed.orderNumber } });
+      assert.deepEqual([Number(o.discount), Number(o.deliveryCharge), Number(o.total)], [12, 40, 148]);
+      assert.equal((await order({ couponCode: code })).status, 409, "coupon used up");
+      assert.equal((await call(`/orders/${o.id}`, { method: "PUT", cookie: staff, body: { status: "CONFIRMED", paymentStatus: "NOT_PAID", deliveryCharge: 40, courier: "DTDC", trackingNumber: "T123" } })).status, 200);
+      const view = await (await fetch(`${WEB}/api/orders/${placed.orderNumber}?key=${placed.key}`)).json();
+      assert.equal(view.trackingNumber, "T123");
+      assert.equal(view.total, 148);
+      assert.equal((await call("/orders/export", { cookie: staff })).status, 403);
+      const csv = await (await call(`/orders/export?q=${placed.orderNumber}`, { cookie: owner })).text();
+      assert.ok(csv.includes(placed.orderNumber) && csv.includes(`"'=Admin Smoke"`), "csv rows and formula guard");
+      assert.equal((await fetch(`${WEB}/admin/orders/${o.id}/print`, { headers: { Cookie: owner } })).status, 200);
+    } finally {
+      await call("/settings", { method: "PUT", cookie: owner, body: { deliveryCharge: old.deliveryCharge, deliveryByState: old.deliveryByState, freeDeliveryAbove: old.freeDeliveryAbove } });
+    }
+  });
+  await check("reviews stay hidden until approved", async () => {
+    const url = `${WEB}/api/products/${slug}/reviews`;
+    const post = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: "Smoke", rating: 4, text: "Test review text" }) });
+    assert.equal(post.status, 201);
+    assert.equal((await (await fetch(url)).json()).length, 0);
+    const [r] = (await (await call("/reviews", { cookie: owner })).json()).filter((x) => x.productId === productId);
+    assert.equal((await call(`/reviews/${r.id}`, { method: "PUT", cookie: owner, body: { status: "APPROVED" } })).status, 200);
+    assert.equal((await (await fetch(url)).json()).length, 1);
+  });
+  await check("analytics counts real pages only; new admin pages load", async () => {
+    const send = (key) => fetch(`${WEB}/api/track`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "view", key }) });
+    assert.equal((await send(`/products/${slug}`)).status, 204);
+    assert.equal((await send(`/junk-${stamp}`)).status, 204);
+    await new Promise((r) => setTimeout(r, 400));
+    assert.equal(await db.stat.count({ where: { key: `/junk-${stamp}` } }), 0);
+    assert.equal(await db.stat.count({ where: { key: `/products/${slug}` } }), 1);
+    assert.equal((await call("/analytics", { cookie: owner })).status, 200);
+    for (const p of ["/admin/coupons", "/admin/reviews", "/admin/analytics"]) assert.equal((await fetch(WEB + p, { headers: { Cookie: owner } })).status, 200, p);
+  });
   await check("archive hides the product", async () => {
     assert.equal((await call(`/products/${productId}`, { method: "DELETE", cookie: owner })).status, 200);
     assert.equal((await fetch(`${WEB}/api/products/${slug}`)).status, 404);
@@ -117,6 +164,8 @@ try {
     await db.address.deleteMany({ where: { customerId: c.id } });
     await db.customer.delete({ where: { id: c.id } });
   }
+  await db.coupon.deleteMany({ where: { id: { in: made.coupons } } });
+  await db.stat.deleteMany({ where: { key: { contains: String(stamp) } } });
   await db.product.deleteMany({ where: { id: { in: made.products } } });
   await db.media.deleteMany({ where: { id: { in: made.media } } });
   await db.adminUser.deleteMany({ where: { email: { in: made.users } } });

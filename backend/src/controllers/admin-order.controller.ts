@@ -12,11 +12,10 @@ const day = (v: unknown, time: string) =>
 // Lists carry the ordered products but never the customer-link token.
 const listing = { omit: { accessToken: true, idempotencyKey: true }, include: { items: true } } as const;
 
-export const listOrders = async (req: Request, res: Response) => {
+function orderFilter(req: Request): Prisma.OrderWhereInput {
   const q = String(req.query.q ?? "").trim().slice(0, 60);
   const status = Object.values(OrderStatus).find((s) => s === req.query.status);
-  const page = Math.max(1, Number(req.query.page) || 1);
-  const where: Prisma.OrderWhereInput = {
+  return {
     status,
     createdAt: { gte: day(req.query.from, "00:00:00"), lte: day(req.query.to, "23:59:59.999") },
     ...(q && { OR: [
@@ -25,6 +24,33 @@ export const listOrders = async (req: Request, res: Response) => {
       { customerPhone: { contains: q } },
     ] }),
   };
+}
+
+// Quote every cell and neutralise spreadsheet formulas typed by customers.
+const cell = (v: unknown) => {
+  const t = String(v ?? "");
+  return `"${(/^[=+\-@\t\r]/.test(t) ? "'" + t : t).replace(/"/g, '""')}"`;
+};
+
+export const exportOrders = async (req: Request, res: Response) => {
+  const orders = await db.order.findMany({ where: orderFilter(req), include: { items: true, address: true }, orderBy: { createdAt: "desc" }, take: 5000 });
+  const rows = [
+    ["Order ID", "Date (IST)", "Customer", "Phone", "Email", "Address", "City", "State", "PIN", "Items", "Subtotal", "Discount", "Coupon", "Delivery", "Total", "Order status", "Payment", "Payment status", "Courier", "Tracking"],
+    ...orders.map((o) => [
+      o.orderNumber, o.createdAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }), o.customerName, o.customerPhone, o.customerEmail,
+      `${o.address.house}, ${o.address.street}`, o.address.city, o.address.state, o.address.pincode,
+      o.items.map((i) => `${i.quantity} x ${i.productName}${i.size ? ` (${i.size})` : ""}`).join("; "),
+      o.subtotal, o.discount, o.couponCode, o.deliveryCharge, o.total, o.status, o.paymentPreference, o.paymentStatus, o.courier, o.trackingNumber,
+    ]),
+  ];
+  await audit(res, "export", "orders");
+  res.set({ "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="naturebliss-orders.csv"' })
+    .send("\uFEFF" + rows.map((r) => r.map(cell).join(",")).join("\r\n"));
+};
+
+export const listOrders = async (req: Request, res: Response) => {
+  const page = Math.max(1, Number(req.query.page) || 1);
+  const where = orderFilter(req);
   const [orders, count] = await Promise.all([
     db.order.findMany({ ...listing, where, orderBy: { createdAt: "desc" }, skip: (page - 1) * 25, take: 25 }),
     db.order.count({ where }),
@@ -40,7 +66,7 @@ export const getOrder = async (req: Request, res: Response) => {
 };
 
 export const updateOrder = async (req: Request, res: Response) => {
-  const { status, paymentStatus, deliveryCharge } = parse(orderUpdateSchema, req.body);
+  const { status, paymentStatus, deliveryCharge, courier, trackingNumber } = parse(orderUpdateSchema, req.body);
   const id = String(req.params.id);
   await db.$transaction(async (tx) => {
     // Row lock so two admins cannot deduct stock twice.
@@ -66,8 +92,8 @@ export const updateOrder = async (req: Request, res: Response) => {
     await tx.order.update({
       where: { id },
       data: {
-        status, paymentStatus, deliveryCharge, stockDeducted: deduct,
-        total: deliveryCharge === null ? null : o.subtotal.add(deliveryCharge),
+        status, paymentStatus, deliveryCharge, courier, trackingNumber, stockDeducted: deduct,
+        total: deliveryCharge === null ? null : o.subtotal.sub(o.discount).add(deliveryCharge),
       },
     });
   });
@@ -84,9 +110,9 @@ export const dashboard = async (_req: Request, res: Response) => {
     db.order.count(),
     db.order.count({ where: { status: "PENDING_CONFIRMATION" } }),
     db.order.count({ where: { status: "CONFIRMED" } }),
-    db.order.aggregate({ where: { status: { in: SOLD }, paymentStatus: { not: "REFUNDED" } }, _sum: { subtotal: true } }),
-    db.order.aggregate({ where: { status: { not: "CANCELLED" }, paymentStatus: { in: ["PAID", "COD_COLLECTED"] } }, _sum: { subtotal: true } }),
+    db.order.aggregate({ where: { status: { in: SOLD }, paymentStatus: { not: "REFUNDED" } }, _sum: { subtotal: true, discount: true } }),
+    db.order.aggregate({ where: { status: { not: "CANCELLED" }, paymentStatus: { in: ["PAID", "COD_COLLECTED"] } }, _sum: { subtotal: true, discount: true } }),
     db.order.findMany({ ...listing, orderBy: { createdAt: "desc" }, take: 8 }),
   ]);
-  res.json({ products, active, outOfStock, orders, pending, confirmed, sales: Number(sales._sum.subtotal ?? 0), received: Number(received._sum.subtotal ?? 0), recent });
+  res.json({ products, active, outOfStock, orders, pending, confirmed, sales: Number(sales._sum.subtotal ?? 0) - Number(sales._sum.discount ?? 0), received: Number(received._sum.subtotal ?? 0) - Number(received._sum.discount ?? 0), recent });
 };

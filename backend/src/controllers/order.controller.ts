@@ -19,7 +19,8 @@ export const getOrder = async (req: Request, res: Response) => {
   const message = orderMessage(o);
   res.set("Cache-Control", "no-store").json({
     orderNumber: o.orderNumber, status: o.status, payment: o.paymentPreference,
-    subtotal: Number(o.subtotal),
+    subtotal: Number(o.subtotal), discount: Number(o.discount), couponCode: o.couponCode,
+    courier: o.courier, trackingNumber: o.trackingNumber,
     deliveryCharge: o.deliveryCharge === null ? null : Number(o.deliveryCharge),
     total: o.total === null ? null : Number(o.total),
     items: o.items.map((i) => ({ name: i.productName, size: i.size, quantity: i.quantity, lineTotal: Number(i.lineTotal) })),

@@ -1,3 +1,4 @@
+import { parseStates } from "./pricing";
 import { Prisma } from "@prisma/client";
 import { db } from "../db";
 
@@ -50,6 +51,8 @@ export const SETTING_DEFAULTS = {
   location: "Hyderabad, Telangana",
   codEnabled: "true",
   deliveryCharge: "",
+  freeDeliveryAbove: "",
+  deliveryByState: "",
 };
 
 export async function rawSettings(): Promise<typeof SETTING_DEFAULTS> {
@@ -58,11 +61,13 @@ export async function rawSettings(): Promise<typeof SETTING_DEFAULTS> {
 
 export async function getSettings() {
   const s = await rawSettings();
-  const charge = s.deliveryCharge.trim() ? Number(s.deliveryCharge) : null;
+  const amount = (v: string) => (v.trim() && Number.isFinite(Number(v)) && Number(v) >= 0 ? Number(v) : null);
   return {
     ...s,
     codEnabled: s.codEnabled !== "false",
-    deliveryCharge: charge !== null && Number.isFinite(charge) && charge >= 0 ? charge : null,
+    deliveryCharge: amount(s.deliveryCharge),
+    freeDeliveryAbove: amount(s.freeDeliveryAbove),
+    deliveryByState: parseStates(s.deliveryByState),
   };
 }
 

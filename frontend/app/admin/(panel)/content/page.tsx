@@ -6,7 +6,7 @@ import { api, useApi } from "@/lib/admin";
 const GROUPS: [string, [string, string, boolean?][]][] = [
   ["Homepage", [["announcement", "Announcement bar"], ["promoText", "Promotional message (empty hides it)"], ["heroHeading", "Main heading"], ["heroSubtitle", "Subtitle", true], ["brandIntro", "Brand introduction", true]]],
   ["Contact details", [["email", "Email"], ["instagram", "Instagram link"], ["location", "Location"]]],
-  ["Delivery and payment", [["deliveryCharge", "Flat delivery charge in ₹ (empty = “To be confirmed”)"]]],
+  ["Delivery and payment", [["deliveryCharge", "Standard delivery charge in ₹ (empty = “To be confirmed”)"], ["freeDeliveryAbove", "Free delivery for subtotals of ₹ or more (empty = never)"], ["deliveryByState", "Different charge by state, e.g. Telangana=50, Maharashtra=90", true]]],
 ];
 
 export default function Content() {

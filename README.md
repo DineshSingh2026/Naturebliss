@@ -37,7 +37,11 @@ Website: http://localhost:3000 · API: http://localhost:4000/api/health
 ## Admin dashboard
 Open `/admin`. The first owner account is created at start-up from `ADMIN_EMAIL` and `ADMIN_PASSWORD` (10+ characters). Forgotten password: set `ADMIN_RESET="true"`, restart, then remove it.
 
-- **Owner:** orders, products, photos, categories, website content, team, activity log
-- **Staff:** orders and read-only products
+- **Owner:** orders, products, photos, categories, website content, coupons, review approval, analytics, Excel (CSV) export, team, activity log
+- **Staff:** orders (including status messages, invoice and packing slip) and read-only products
 
 Tracked stock is deducted when an order is confirmed and returned if it is cancelled. Uploaded photos are stored in the database.
+
+**Delivery rules** are under Website content: a standard charge, different charges by state, and free delivery above an amount. Leave them empty to show "To be confirmed".
+
+**New-order email alerts** (optional): create a free key at resend.com and set `RESEND_API_KEY`. Without your own verified domain, Resend only delivers to the address of the Resend account, so sign up with the email that should receive alerts.

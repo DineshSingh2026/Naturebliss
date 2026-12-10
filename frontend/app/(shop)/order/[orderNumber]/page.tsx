@@ -27,11 +27,13 @@ export default async function OrderPage({ params, searchParams }:
           <OrderActions url={order.whatsappUrl} message={order.message} />
         </>
       )}
+      {order.trackingNumber && <p className="mt-6 bg-mist p-4 text-sm">Sent with {order.courier ?? "courier"} · Tracking number <strong className="break-all">{order.trackingNumber}</strong></p>}
       <div className="mt-10 border border-line bg-white p-4 text-left text-sm sm:p-6">
         {order.items.map((i) => (
           <p key={i.name} className="flex justify-between gap-3 py-1"><span>{i.name}{i.size && ` (${i.size})`} × {i.quantity}</span><span>{inr(i.lineTotal)}</span></p>
         ))}
         <p className="mt-2 flex justify-between border-t border-line pt-3"><span>Subtotal</span><span>{inr(order.subtotal)}</span></p>
+        {order.discount > 0 && <p className="flex justify-between text-moss"><span>Discount ({order.couponCode})</span><span>−{inr(order.discount)}</span></p>}
         <p className="flex justify-between"><span>Delivery</span><span>{order.deliveryCharge === null ? "To be confirmed" : inr(order.deliveryCharge)}</span></p>
         <p className="flex justify-between font-medium"><span>Grand total</span><span>{order.total === null ? "To be confirmed" : inr(order.total)}</span></p>
         <p className="mt-3 text-ink/70">Payment preference: {order.payment === "COD" ? "Cash on Delivery" : "Direct payment"}</p>

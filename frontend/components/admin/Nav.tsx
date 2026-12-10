@@ -14,11 +14,11 @@ export default function Nav({ email, role }: { email: string; role: string }) {
   const owner = role === "OWNER";
   const links = [
     ["/admin", "Dashboard"], ["/admin/orders", "Orders"], ["/admin/products", "Products"],
-    ...(owner ? [["/admin/categories", "Categories"], ["/admin/content", "Website content"]] : []),
+    ...(owner ? [["/admin/categories", "Categories"], ["/admin/content", "Website content"], ["/admin/coupons", "Coupons"], ["/admin/reviews", "Reviews"], ["/admin/analytics", "Analytics"]] : []),
     ["/admin/team", owner ? "Team & activity" : "My account"],
   ];
   return (
-    <aside className="bg-forest p-4 text-ivory lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-60 lg:shrink-0 lg:flex-col lg:overflow-y-auto">
+    <aside className="print:hidden bg-forest p-4 text-ivory lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-60 lg:shrink-0 lg:flex-col lg:overflow-y-auto">
       <Link href="/admin" className="flex items-center gap-2.5">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/images/logo.svg" alt="" className="size-9 shrink-0" />

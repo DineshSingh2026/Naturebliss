@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { deliveryFor } from "@/lib/pricing";
 import { inr } from "@/lib/site";
 import type { CartData } from "@/lib/types";
 import { useCart } from "./cart";
@@ -41,12 +42,13 @@ export function EmptyCart() {
   );
 }
 
-export function Totals({ subtotal, delivery }: { subtotal: number; delivery: number | null }) {
+export function Totals({ subtotal, delivery, discount = 0 }: { subtotal: number; delivery: number | null; discount?: number }) {
   return (
     <dl className="space-y-2 text-sm">
       <div className="flex justify-between"><dt>Subtotal</dt><dd>{inr(subtotal)}</dd></div>
-      <div className="flex justify-between"><dt>Delivery</dt><dd>{delivery === null ? "To be confirmed" : inr(delivery)}</dd></div>
-      <div className="flex justify-between border-t border-line pt-3 text-base font-medium"><dt>Grand total</dt><dd>{delivery === null ? "To be confirmed" : inr(subtotal + delivery)}</dd></div>
+      {discount > 0 && <div className="flex justify-between text-moss"><dt>Discount</dt><dd>−{inr(discount)}</dd></div>}
+      <div className="flex justify-between"><dt>Delivery</dt><dd>{delivery === null ? "To be confirmed" : delivery === 0 ? "Free" : inr(delivery)}</dd></div>
+      <div className="flex justify-between border-t border-line pt-3 text-base font-medium"><dt>Grand total</dt><dd>{delivery === null ? "To be confirmed" : inr(subtotal - discount + delivery)}</dd></div>
     </dl>
   );
 }
@@ -89,7 +91,7 @@ export default function CartView() {
       </ul>
       <aside className="h-fit border border-line bg-sand p-5 sm:p-7 lg:sticky lg:top-24">
         <h2 className="mb-4 text-2xl">Order summary</h2>
-        <Totals subtotal={subtotal} delivery={data?.deliveryCharge ?? null} />
+        <Totals subtotal={subtotal} delivery={deliveryFor(data, subtotal)} />
         {blocked ? <p className="mt-5 text-sm text-red-700">Remove unavailable items to check out.</p> : <Link href="/checkout" className="btn mt-5 w-full">Proceed to checkout</Link>}
         <Link href="/shop" className="mt-2 flex min-h-10 items-center justify-center text-xs uppercase tracking-[0.14em] underline-offset-4 hover:underline">Continue shopping</Link>
       </aside>

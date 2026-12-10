@@ -1,4 +1,5 @@
 "use client";
+import { track } from "@/lib/track";
 import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
@@ -94,7 +95,7 @@ export function AddToCart({ variantId, quantity = 1, available, className = "btn
     return () => clearTimeout(t);
   }, [done]);
   return (
-    <button type="button" className={className} disabled={!available} onClick={() => { add(variantId, quantity); setDone(true); }}>
+    <button type="button" className={className} disabled={!available} onClick={() => { add(variantId, quantity); track("cart", variantId); setDone(true); }}>
       <span aria-live="polite" className="inline-flex items-center gap-2">
         {done && available && <svg viewBox="0 0 16 16" className="animate-fade size-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><path d="M3 8.5l3 3 7-7" /></svg>}
         {!available ? "Out of stock" : done ? "Added" : "Add to cart"}

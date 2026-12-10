@@ -50,7 +50,19 @@ export const orderUpdateSchema = z.object({
   status: z.enum(["PENDING_CONFIRMATION", "CONFIRMED", "PROCESSING", "DISPATCHED", "DELIVERED", "CANCELLED"]),
   paymentStatus: z.enum(["NOT_PAID", "PAYMENT_PENDING", "PAID", "COD_PENDING", "COD_COLLECTED", "REFUNDED"]),
   deliveryCharge: z.number().min(0).max(100_000).multipleOf(0.01).nullable(),
+  courier: z.string().trim().max(60).transform((v) => v || null).optional(),
+  trackingNumber: z.string().trim().max(80).transform((v) => v || null).optional(),
 });
+
+export const couponSchema = z.object({
+  code: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{3,20}$/, "Use 3–20 letters or numbers"),
+  type: z.enum(["PERCENT", "FLAT"]),
+  value: z.number().positive().max(100_000).multipleOf(0.01),
+  minSubtotal: z.number().min(0).max(1_000_000),
+  maxUses: z.number().int().positive().nullable(),
+  expiresAt: z.string().regex(/^\d{4}-\d\d-\d\d$/).nullable(),
+  active: z.boolean(),
+}).refine((c) => c.type !== "PERCENT" || c.value <= 90, { message: "Percentage cannot exceed 90", path: ["value"] });
 
 export const settingsSchema = z.object({
   announcement: z.string().trim().max(120),
@@ -64,4 +76,6 @@ export const settingsSchema = z.object({
   location: z.string().trim().max(200),
   codEnabled: z.enum(["true", "false"]),
   deliveryCharge: z.string().trim().regex(/^(\d{1,5}(\.\d{1,2})?)?$/, "Enter an amount or leave empty"),
+  freeDeliveryAbove: z.string().trim().regex(/^(\d{1,6}(\.\d{1,2})?)?$/, "Enter an amount or leave empty"),
+  deliveryByState: z.string().trim().max(2000),
 }).partial();

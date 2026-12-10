@@ -17,7 +17,12 @@ export default function Orders() {
   const input = "field mt-1 h-11 min-w-0 !py-2 text-sm";
   return (
     <>
-      <Title action={<button className="btn btn-outline !py-2" onClick={reload}>Refresh</button>}>Orders</Title>
+      <Title action={
+        <div className="flex gap-2">
+          <a className="btn btn-outline !px-4 !py-2" href={`/api/admin/orders/export?${new URLSearchParams(f)}`}>Export to Excel</a>
+          <button className="btn btn-outline !px-4 !py-2" onClick={reload}>Refresh</button>
+        </div>
+      }>Orders</Title>
       <div className="mb-4 grid grid-cols-2 gap-3 text-xs lg:grid-cols-[2fr_1.4fr_1fr_1fr]">
         <label className="col-span-2 block lg:col-span-1">Search
           <input type="search" placeholder="Order ID, name or phone" className={input} value={f.q} onChange={(e) => set("q", e.target.value)} />

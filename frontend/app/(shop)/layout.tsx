@@ -1,5 +1,6 @@
 import { CartProvider } from "@/components/cart";
 import Footer from "@/components/Footer";
+import Tracker from "@/components/Tracker";
 import Header from "@/components/Header";
 import RevealObserver from "@/components/Reveal";
 import WhatsAppButton from "@/components/WhatsAppButton";
@@ -20,6 +21,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
     <div className="shop contents">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[60] focus:bg-forest focus:p-3 focus:text-ivory">Skip to content</a>
       <CartProvider>
+        <Tracker />
         <Header announcement={settings.announcement} links={links} />
         <main id="main">
           {settings.promoText && <p className="border-b border-line bg-mist px-4 py-2.5 text-center text-sm tracking-wide text-forest">{settings.promoText}</p>}
