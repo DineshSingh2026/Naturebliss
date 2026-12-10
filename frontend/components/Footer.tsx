@@ -2,7 +2,6 @@ import Link from "next/link";
 import { POLICIES } from "@/lib/content";
 import { SITE, waLink } from "@/lib/site";
 import type { Category, Settings } from "@/lib/types";
-import Logo from "./Logo";
 
 export default function Footer({ categories, settings }: { categories: Category[]; settings: Settings }) {
   const col = "space-y-0.5 text-sm text-ivory/75 sm:space-y-1";
@@ -13,7 +12,8 @@ export default function Footer({ categories, settings }: { categories: Category[
     <footer className="bg-forest text-ivory">
       <div className="wrap grid grid-cols-2 gap-x-6 gap-y-10 py-14 sm:py-16 lg:grid-cols-[1.4fr_1fr_1fr_1fr_1.3fr] lg:gap-10 lg:py-20">
         <div className="col-span-2 lg:col-span-1">
-          <Logo light />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/images/logo/badge.webp" alt="Naturebliss – herbal hair and skin care" width={176} height={176} loading="lazy" className="size-40 sm:size-44" />
           <p className="mt-5 max-w-xs text-sm leading-relaxed text-ivory/75">Herbal-inspired beauty and personal care, made in Hyderabad and delivered across India.</p>
         </div>
         <nav aria-label="Quick links"><p className={head}>Explore</p><ul className={col}>

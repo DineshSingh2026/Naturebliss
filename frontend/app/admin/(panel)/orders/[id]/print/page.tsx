@@ -32,7 +32,7 @@ export default function Print() {
     <div className="flex items-center gap-3">
       {/* Plain img so the logo is ready as soon as the print window opens */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/images/logo.svg" alt="Naturebliss logo" className="size-16 shrink-0" />
+      <img src="/images/logo/badge.webp" alt="Naturebliss logo" className="size-28 shrink-0" />
       <div>
         <p className="font-serif text-2xl uppercase tracking-[0.1em] text-forest">Naturebliss</p>
         <p className="text-xs">{shop?.location}<br />{shop?.email}</p>

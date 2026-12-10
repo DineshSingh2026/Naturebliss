@@ -21,7 +21,7 @@ export default function Nav({ email, role }: { email: string; role: string }) {
     <aside className="print:hidden bg-forest p-4 text-ivory lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-60 lg:shrink-0 lg:flex-col lg:overflow-y-auto">
       <Link href="/admin" className="flex items-center gap-2.5">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/images/logo.svg" alt="" className="size-9 shrink-0" />
+        <img src="/images/logo/mark.png" alt="" className="size-11 shrink-0" />
         <span className="min-w-0 leading-none">
           <span className="block font-serif text-lg uppercase tracking-[0.08em]">Naturebliss</span>
           <span className="mt-1 block text-[0.55rem] uppercase tracking-[0.34em] text-gold">Admin</span>
