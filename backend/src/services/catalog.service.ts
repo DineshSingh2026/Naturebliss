@@ -38,11 +38,29 @@ export async function findProduct(slug: string) {
   return row && row.variants.length ? toView(row) : null;
 }
 
+export const SETTING_DEFAULTS = {
+  announcement: "Delivering Across India | Secure Packaging",
+  promoText: "",
+  heroHeading: "Discover the Beauty of Nature",
+  heroSubtitle: "Thoughtfully crafted beauty and personal-care essentials for your everyday ritual.",
+  heroImage: "/images/brand/hero.webp",
+  brandIntro: "Naturebliss is a beauty and personal-care brand from Hyderabad. We make herbal-inspired soaps, hair care, skin care and body care, and send them to customers across India.",
+  email: "thenature.bliss@gmail.com",
+  instagram: "https://www.instagram.com/the_nature.bliss",
+  location: "Hyderabad, Telangana",
+  codEnabled: "true",
+  deliveryCharge: "",
+};
+
+export async function rawSettings(): Promise<typeof SETTING_DEFAULTS> {
+  return { ...SETTING_DEFAULTS, ...Object.fromEntries((await db.websiteSetting.findMany()).map((r) => [r.key, r.value])) };
+}
+
 export async function getSettings() {
-  const s = Object.fromEntries((await db.websiteSetting.findMany()).map((r) => [r.key, r.value]));
-  const charge = s.deliveryCharge?.trim() ? Number(s.deliveryCharge) : null;
+  const s = await rawSettings();
+  const charge = s.deliveryCharge.trim() ? Number(s.deliveryCharge) : null;
   return {
-    announcement: s.announcement ?? "",
+    ...s,
     codEnabled: s.codEnabled !== "false",
     deliveryCharge: charge !== null && Number.isFinite(charge) && charge >= 0 ? charge : null,
   };

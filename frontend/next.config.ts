@@ -4,6 +4,7 @@ const api = process.env.API_URL ?? "http://localhost:4000";
 
 const config: NextConfig = {
   poweredByHeader: false,
+  images: { localPatterns: [{ pathname: "/images/**" }, { pathname: "/api/media/**" }] },
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${api}/api/:path*` }];
   },

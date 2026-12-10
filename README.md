@@ -27,19 +27,17 @@ Website: http://localhost:3000 · API: http://localhost:4000/api/health
 | `npm run db:migrate -- --name x` | Create a migration |
 | `npm run db:deploy` | Apply migrations |
 | `npm run db:seed` | Add initial catalogue (never overwrites edits) |
-| `npm run db:studio` | Edit prices, stock, products and settings until the admin dashboard exists |
+| `npm run db:studio` | Inspect the database directly (everyday editing is done in `/admin`) |
 | `npm run dev:backend` / `npm run dev:frontend` | Development servers (two terminals) |
 | `npm run build` | Production build (stop the running API first on Windows) |
 | `npm run start:backend` / `npm run start:frontend` | Production servers |
 | `npm run typecheck` | TypeScript |
 | `npm test` | End-to-end order tests against a running local site (not for production data) |
 
-## Editing without code (via `db:studio`)
-- Price: `ProductVariant.price`
-- Sold out: `Inventory.inStock`
-- Photos: put files in `frontend/public/images/products/`, add a `ProductImage` row (`/images/products/name.webp`), then rebuild
-- `WebsiteSetting`: `announcement`, `codEnabled` (true/false), `deliveryCharge` (empty = "To be confirmed")
-- New category: add a `Category` row; menu and page appear automatically
+## Admin dashboard
+Open `/admin`. The first owner account is created at start-up from `ADMIN_EMAIL` and `ADMIN_PASSWORD` (10+ characters). Forgotten password: set `ADMIN_RESET="true"`, restart, then remove it.
 
-## Not built yet
-Admin dashboard and login (tables exist), image uploads, stock deduction on order confirmation.
+- **Owner:** orders, products, photos, categories, website content, team, activity log
+- **Staff:** orders and read-only products
+
+Tracked stock is deducted when an order is confirmed and returned if it is cancelled. Uploaded photos are stored in the database.

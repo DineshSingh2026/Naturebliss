@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import { hashPassword } from "../src/services/password";
 
 const db = new PrismaClient();
 
@@ -42,6 +43,10 @@ const photos: Record<string, string[]> = {
   "aloe-vera-soap": ["aloe-vera-soap"],
   "ubtan-soap": ["ubtan-soap"],
   "saffron-soap": ["saffron-soap"],
+  "face-wash-berry-blast": ["face-wash-berry-blast"],
+  "face-wash-rice": ["face-wash-rice"],
+  "body-wash-coffee": ["body-wash-coffee"],
+  "body-wash-brightening": ["body-wash-brightening"],
 };
 const featured = ["herbal-hair-oil", "hair-growth-serum", "under-eye-cream-roll-on", "saffron-soap", "hibiscus-and-flaxseed-conditioner", "aloe-vera-soap", "herbal-hair-colour", "ubtan-soap"];
 const favourites = ["herbal-hair-oil", "herbal-golden-shampoo", "hibiscus-and-flaxseed-conditioner", "rice-aloe-soap"];
@@ -74,7 +79,24 @@ async function main() {
   for (const [key, value] of Object.entries(settings)) {
     await db.websiteSetting.upsert({ where: { key }, update: {}, create: { key, value } });
   }
+  await ownerAccount();
   console.log(`Seeded ${products.length} products in ${categories.length} categories.`);
+}
+
+// Creates the first owner from the environment. ADMIN_RESET="true" resets a forgotten password.
+async function ownerAccount() {
+  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const password = process.env.ADMIN_PASSWORD ?? "";
+  if (!email || password.length < 10) {
+    if (!(await db.adminUser.count())) console.warn("No admin yet: set ADMIN_EMAIL and ADMIN_PASSWORD (10+ characters).");
+    return;
+  }
+  const reset = process.env.ADMIN_RESET === "true";
+  if (!reset && (await db.adminUser.count())) return;
+  const passwordHash = hashPassword(password);
+  const admin = await db.adminUser.upsert({ where: { email }, update: { passwordHash, role: "OWNER" }, create: { email, passwordHash, role: "OWNER" } });
+  await db.session.deleteMany({ where: { adminId: admin.id } });
+  console.log("Owner account ready.");
 }
 
 main().finally(() => db.$disconnect());

@@ -3,7 +3,7 @@ export const SITE = {
   url: process.env.SITE_URL ?? process.env.RENDER_EXTERNAL_URL ?? "http://localhost:3000",
   email: "thenature.bliss@gmail.com",
   instagram: "https://www.instagram.com/the_nature.bliss",
-  location: "Hussainialam, Hyderabad, Telangana, India",
+  location: "Hyderabad, Telangana",
   // Server components only; pass to client components as a prop.
   whatsapp: (process.env.WHATSAPP_NUMBER ?? "").replace(/\D/g, ""),
 };

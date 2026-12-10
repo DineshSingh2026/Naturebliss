@@ -8,7 +8,10 @@ export type Product = {
   images: { url: string; alt: string }[];
   variants: Variant[];
 };
-export type Settings = { announcement: string; codEnabled: boolean; deliveryCharge: number | null };
+export type Settings = {
+  announcement: string; promoText: string; heroHeading: string; heroSubtitle: string; heroImage: string;
+  brandIntro: string; email: string; instagram: string; location: string; codEnabled: boolean; deliveryCharge: number | null;
+};
 export type CartLine = {
   variantId: string; slug: string; name: string; variant: string | null; size: string | null;
   price: number; available: boolean; image: string | null;

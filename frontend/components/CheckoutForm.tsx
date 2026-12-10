@@ -37,8 +37,8 @@ export default function CheckoutForm() {
   const busy = useRef(false);
   const router = useRouter();
 
-  if (placed) return <p className="py-20 text-center text-sm" role="status">Order saved. Opening your order summary…</p>;
-  if (loading) return <p className="py-20 text-center text-sm" role="status">Loading checkout…</p>;
+  if (placed) return <p className="animate-pulse py-20 text-center text-sm" role="status">Order saved. Opening WhatsApp…</p>;
+  if (loading) return <p className="animate-pulse py-20 text-center text-sm text-ink/70" role="status">Loading checkout…</p>;
   if (!rows.length) return <EmptyCart />;
   if (error) return <div className="py-20 text-center" role="alert"><p>We couldn’t load checkout.</p><button className="btn mt-4" onClick={refresh}>Try again</button></div>;
 
@@ -64,7 +64,7 @@ export default function CheckoutForm() {
         setPlaced(true);
         sessionStorage.removeItem(KEY);
         clear();
-        router.push(`/order/${body.orderNumber}?key=${body.key}`);
+        router.push(`/order/${body.orderNumber}?key=${body.key}&send=1`);
         return;
       }
     } catch {
@@ -76,10 +76,10 @@ export default function CheckoutForm() {
 
   const err = (f: string) => (problem?.field === f ? problem.message : undefined);
   return (
-    <form onSubmit={submit} className="grid gap-10 lg:grid-cols-[1.7fr_1fr]">
+    <form onSubmit={submit} className="animate-fade grid gap-8 lg:grid-cols-[1.7fr_1fr] lg:gap-12">
       <div className="space-y-10">
-        <fieldset className="grid gap-4 sm:grid-cols-2">
-          <legend className="mb-4 font-serif text-2xl">Your details</legend>
+        <fieldset className="grid min-w-0 gap-4 sm:grid-cols-2">
+          <legend className="mb-5 flex items-center gap-3 font-serif text-2xl sm:text-3xl"><span className="flex size-7 items-center justify-center rounded-full border border-gold font-sans text-xs text-moss">1</span>Your details</legend>
           <Field label="Full name" name="name" autoComplete="name" error={err("name")} wide />
           <Field label="Mobile number" name="phone" type="tel" inputMode="numeric" autoComplete="tel" error={err("phone")} />
           <Field label="Email" name="email" type="email" autoComplete="email" optional error={err("email")} />
@@ -93,13 +93,13 @@ export default function CheckoutForm() {
             <textarea name="notes" maxLength={500} rows={3} className="field" />
           </label>
         </fieldset>
-        <fieldset className="space-y-3">
-          <legend className="mb-4 font-serif text-2xl">Payment preference</legend>
+        <fieldset className="min-w-0 space-y-3">
+          <legend className="mb-5 flex items-center gap-3 font-serif text-2xl sm:text-3xl"><span className="flex size-7 items-center justify-center rounded-full border border-gold font-sans text-xs text-moss">2</span>Payment preference</legend>
           {[
             ["DIRECT", "Direct payment", "You will coordinate payment directly with the Naturebliss owner."],
             ...(data?.codEnabled ? [["COD", "Cash on Delivery", "Subject to business confirmation and delivery availability."]] : []),
           ].map(([value, title, hint], i) => (
-            <label key={value} className="flex cursor-pointer gap-3 border border-line bg-white p-4 has-[:checked]:border-forest">
+            <label key={value} className="flex cursor-pointer gap-3 border border-line bg-white p-4 transition-[border-color,box-shadow] duration-300 hover:border-sage has-[:checked]:border-forest has-[:checked]:shadow-[inset_0_0_0_1px_var(--color-forest)]">
               <input type="radio" name="payment" value={value} defaultChecked={i === 0} className="mt-1 accent-forest" />
               <span><span className="block text-sm font-medium">{title}</span><span className="text-xs text-ink/70">{hint}</span></span>
             </label>
@@ -107,10 +107,10 @@ export default function CheckoutForm() {
           <p className="text-xs text-ink/70">No payment is taken on this website. We never ask for card or UPI details here.</p>
         </fieldset>
       </div>
-      <aside className="h-fit bg-sand p-6 lg:sticky lg:top-28">
+      <aside className="h-fit border border-line bg-sand p-5 sm:p-7 lg:sticky lg:top-24">
         <h2 className="mb-4 text-2xl">Your order</h2>
         <ul className="mb-4 space-y-2 border-b border-line pb-4 text-sm">
-          {rows.map((r) => <li key={r.variantId} className="flex justify-between gap-3"><span>{r.line?.name ?? "Unavailable item"} × {r.quantity}</span><span>{r.line?.available ? inr(r.line.price * r.quantity) : "—"}</span></li>)}
+          {rows.map((r) => <li key={r.variantId} className="flex justify-between gap-3"><span className="min-w-0">{r.line?.name ?? "Unavailable item"} × {r.quantity}</span><span>{r.line?.available ? inr(r.line.price * r.quantity) : "—"}</span></li>)}
         </ul>
         <Totals subtotal={subtotal} delivery={data?.deliveryCharge ?? null} />
         {problem && <p role="alert" className="mt-4 border border-red-300 bg-red-50 p-3 text-sm text-red-800">{problem.message}</p>}

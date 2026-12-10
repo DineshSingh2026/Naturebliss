@@ -43,6 +43,24 @@ model AdminUser {
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
   auditLogs    AuditLog[]
+  sessions     Session[]
+}
+
+model Session {
+  tokenHash String    @id
+  adminId   String
+  admin     AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
+
+  @@index([adminId])
+}
+
+// Uploaded images live in the database so they survive hosts with temporary disks.
+model Media {
+  id        String   @id @default(cuid())
+  data      Bytes
+  createdAt DateTime @default(now())
 }
 
 model Category {
@@ -159,6 +177,7 @@ model Order {
   status            OrderStatus       @default(PENDING_CONFIRMATION)
   paymentPreference PaymentPreference
   paymentStatus     PaymentStatus     @default(NOT_PAID)
+  stockDeducted     Boolean           @default(false)
   subtotal          Decimal           @db.Decimal(10, 2)
   deliveryCharge    Decimal?          @db.Decimal(10, 2)
   total             Decimal?          @db.Decimal(10, 2)

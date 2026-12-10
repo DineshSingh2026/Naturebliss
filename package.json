@@ -21,7 +21,7 @@
     "start:backend": "node --env-file-if-exists=.env --import tsx backend/src/server.ts",
     "start:frontend": "node --env-file-if-exists=.env node_modules/next/dist/bin/next start frontend",
     "typecheck": "tsc --noEmit -p backend && tsc --noEmit -p frontend",
-    "test": "node --env-file=.env backend/scripts/smoke.mjs"
+    "test": "node --env-file=.env backend/scripts/smoke.mjs && node --env-file=.env backend/scripts/smoke-admin.mjs"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",

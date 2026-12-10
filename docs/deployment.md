@@ -18,3 +18,6 @@ Notes
 3. For a custom domain, add it in the service settings and set `SITE_URL` to it, then redeploy.
 
 Free plan limits: the service sleeps after 15 minutes without visitors (about a minute to wake), and a free database expires 30 days after creation. Upgrade both before taking real orders.
+
+## Admin login
+Add `ADMIN_EMAIL` and `ADMIN_PASSWORD` (10+ characters) to the service's environment variables before the first start with the dashboard, then sign in at `/admin` and change the password.
