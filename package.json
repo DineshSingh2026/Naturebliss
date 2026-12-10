@@ -1,0 +1,38 @@
+{
+  "name": "naturebliss",
+  "version": "1.0.0",
+  "private": true,
+  "engines": { "node": ">=22.9" },
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "local": "node scripts.mjs",
+    "db:start": "node backend/scripts/db.mjs",
+    "db:migrate": "node --env-file=.env node_modules/prisma/build/index.js migrate dev --schema backend/prisma/schema.prisma",
+    "db:deploy": "node --env-file-if-exists=.env node_modules/prisma/build/index.js migrate deploy --schema backend/prisma/schema.prisma",
+    "db:studio": "node --env-file=.env node_modules/prisma/build/index.js studio --schema backend/prisma/schema.prisma",
+    "db:seed": "node --env-file-if-exists=.env --import tsx backend/prisma/seed.ts",
+    "dev:backend": "node --env-file=.env --watch --import tsx backend/src/server.ts",
+    "dev:frontend": "node --env-file=.env node_modules/next/dist/bin/next dev frontend",
+    "build": "node --env-file-if-exists=.env node_modules/prisma/build/index.js generate --schema backend/prisma/schema.prisma && node --env-file-if-exists=.env node_modules/next/dist/bin/next build frontend",
+    "start:render": "node render-start.mjs",
+    "start:backend": "node --env-file-if-exists=.env --import tsx backend/src/server.ts",
+    "start:frontend": "node --env-file-if-exists=.env node_modules/next/dist/bin/next start frontend",
+    "typecheck": "tsc --noEmit -p backend && tsc --noEmit -p frontend",
+    "test": "node --env-file=.env backend/scripts/smoke.mjs"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "embedded-postgres": "^19.0.0-beta.20",
+    "prisma": "^6.19.3",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

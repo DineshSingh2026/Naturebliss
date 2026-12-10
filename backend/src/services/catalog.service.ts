@@ -1,0 +1,58 @@
+import { Prisma } from "@prisma/client";
+import { db } from "../db";
+
+const include = {
+  category: true,
+  images: { orderBy: { sortOrder: "asc" } },
+  variants: { where: { active: true }, include: { inventory: true }, orderBy: { price: "asc" } },
+} satisfies Prisma.ProductInclude;
+
+export const visible = { published: true, deletedAt: null, category: { enabled: true } } satisfies Prisma.ProductWhereInput;
+
+function toView(p: Prisma.ProductGetPayload<{ include: typeof include }>) {
+  return {
+    id: p.id, slug: p.slug, name: p.name, description: p.description,
+    ingredients: p.ingredients, benefits: p.benefits, directions: p.directions,
+    featured: p.featured, favourite: p.favourite,
+    category: { slug: p.category.slug, name: p.category.name },
+    images: p.images.map((i) => ({ url: i.url, alt: i.alt })),
+    variants: p.variants.map((v) => ({
+      id: v.id, name: v.name, size: v.size, price: Number(v.price),
+      available: !!v.inventory?.inStock && v.inventory.quantity !== 0,
+    })),
+  };
+}
+
+export const listCategories = () => db.category.findMany({
+  where: { enabled: true }, orderBy: { sortOrder: "asc" },
+  select: { slug: true, name: true, description: true, imageUrl: true },
+});
+
+export async function listProducts() {
+  const rows = await db.product.findMany({ where: { ...visible, variants: { some: { active: true } } }, include, orderBy: { sortOrder: "asc" } });
+  return rows.map(toView);
+}
+
+export async function findProduct(slug: string) {
+  const row = await db.product.findFirst({ where: { ...visible, slug }, include });
+  return row && row.variants.length ? toView(row) : null;
+}
+
+export async function getSettings() {
+  const s = Object.fromEntries((await db.websiteSetting.findMany()).map((r) => [r.key, r.value]));
+  const charge = s.deliveryCharge?.trim() ? Number(s.deliveryCharge) : null;
+  return {
+    announcement: s.announcement ?? "",
+    codEnabled: s.codEnabled !== "false",
+    deliveryCharge: charge !== null && Number.isFinite(charge) && charge >= 0 ? charge : null,
+  };
+}
+
+export async function priceCart(variantIds: string[]) {
+  const ids = new Set(variantIds);
+  return (await listProducts()).flatMap((p) =>
+    p.variants.filter((v) => ids.has(v.id)).map((v) => ({
+      variantId: v.id, slug: p.slug, name: p.name, variant: v.name, size: v.size,
+      price: v.price, available: v.available, image: p.images[0]?.url ?? null,
+    })));
+}
