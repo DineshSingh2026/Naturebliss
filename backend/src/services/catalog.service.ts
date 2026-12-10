@@ -45,7 +45,7 @@ export const SETTING_DEFAULTS = {
   heroSubtitle: "Thoughtfully crafted beauty and personal-care essentials for your everyday ritual.",
   heroImage: "/images/brand/hero.webp",
   brandIntro: "Naturebliss is a beauty and personal-care brand from Hyderabad. We make herbal-inspired soaps, hair care, skin care and body care, and send them to customers across India.",
-  email: "thenature.bliss@gmail.com",
+  email: "thenaturebliss.nikita@gmail.com",
   instagram: "https://www.instagram.com/the_nature.bliss",
   location: "Hyderabad, Telangana",
   codEnabled: "true",

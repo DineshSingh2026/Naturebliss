@@ -1,7 +1,7 @@
 export const SITE = {
   name: "Naturebliss",
   url: process.env.SITE_URL ?? process.env.RENDER_EXTERNAL_URL ?? "http://localhost:3000",
-  email: "thenature.bliss@gmail.com",
+  email: "thenaturebliss.nikita@gmail.com",
   instagram: "https://www.instagram.com/the_nature.bliss",
   location: "Hyderabad, Telangana",
   // Server components only; pass to client components as a prop.

@@ -24,7 +24,7 @@ export const POLICIES: Record<string, { title: string; body: string[] }> = {
   ] },
   privacy: { title: "Privacy", body: [
     "We collect your name, phone number, delivery address and optional email only to process and deliver your order and to contact you about it.",
-    "Your cart is stored in your own browser. We do not sell your information. To have your details corrected or deleted, email thenature.bliss@gmail.com.",
+    "Your cart is stored in your own browser. We do not sell your information. To have your details corrected or deleted, email thenaturebliss.nikita@gmail.com.",
   ] },
   terms: { title: "Terms of Use", body: [
     "Submitting the checkout form places an order request. An order is confirmed only after Naturebliss confirms it with you.",
